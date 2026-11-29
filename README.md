@@ -14,7 +14,7 @@ from official Pi migrates nothing and loses nothing.
 
 ## What behaves differently
 
-Four things. Each one exists because the same request upstream went nowhere.
+Three things. Each one exists because the same request upstream went nowhere.
 
 **Move a session between folders.** In the `/resume` picker, `Ctrl+Y` moves a session recorded under
 another directory into the folder you started Pi in, keeping its id and its whole history. Upstream
@@ -31,11 +31,6 @@ package name from anywhere else, so the update path cannot be redirected to anot
 offers official Pi as an upgrade. When upstream ships a release this fork has not rebuilt yet, Pi says
 so instead of offering an update.
 
-**Copy text without copying its padding.** A row with nothing painted behind it used to be padded out to
-the full terminal width, so selecting chat text with the mouse also copied a right-hand margin and a run
-of trailing spaces. Those rows now stop after their content; rows that carry a background keep their
-fill. Asked upstream as [pi#11740](https://github.com/earendil-works/pi/issues/11740), which the
-auto-closer for new contributors shut without a reply.
 
 Everything else is upstream and unmodified. For how Pi works, read [pi.dev](https://pi.dev) and
 upstream's documentation — this README deliberately does not duplicate it.

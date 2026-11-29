@@ -18,7 +18,6 @@ This is the whole fork. Everything is under `packages/coding-agent/` except the 
 | `pi update` resolves only from the npm scope this build was published in, and refuses a package name outside it. Upstream's advice to run pi.dev's installer is suppressed: it would install official pi over these patches. | `src/utils/version-check.ts`, `src/package-manager-cli.ts` |
 | Deleting or moving a session keeps the picker where it was: the row on screen is corrected or removed instead of the list being re-read. A reload arrives in pages and the cursor gets clamped to the page in hand, so working near the bottom of a long list dropped it into the middle. Upstream fixed the same bug in v1.6.0 by re-finding the selection by path across partial reloads, which also covers their new rename. This is not a second fix for it: their re-find is what lands the cursor correctly here, and what remains is the in-place rewrite of the moved row's path and folder, which only a move can need because the move changes the key their re-find searches for, plus a delete that filters the cached list instead of re-reading a session store that reaches hundreds of megabytes. Checked against their mechanism in v1.7.0 and left alone. | `components/session-selector.ts` |
 | A session whose file is already stored in the starting directory, but whose header names another one, is relabelled in place. Moving it used to refuse with "storage paths are identical", which was true and useless: the header was the only thing wrong. | `src/core/session-move.ts` |
-| Copying text out of the terminal copied its padding too. A row with nothing painted behind it was still padded out to the full terminal width, so a mouse selection over chat text picked up a right-hand margin and a run of trailing spaces. Those rows now stop after their content: rows that carry a background keep their fill, and no line's own content is altered. Blank rows get no left margin either, so a copied transcript does not arrive full of lines holding a single space. Deliberately left padding: TruncatedText (queued messages, the OAuth selector), because packages/tui/test/truncated-text.test.ts is an upstream test whose whole purpose is asserting the padding, so owning that file is a permanent merge conflict over two surfaces nobody copies from; and the right side of the editor and input field, because the cursor has to land on a written cell. The single leading space per line is upstream's indent, not filler, and removing it would change how pi looks. Nothing ghosts, because both renderers erase the whole row (`\x1b[2K`) before rewriting it. This is the only change outside `packages/coding-agent/` other than the release tooling. | `packages/tui/src/components/text.ts`, `packages/tui/src/components/markdown.ts`, `packages/tui/src/components/box.ts`, `packages/tui/test/no-copy-padding.test.ts` (new) |
 | Release tooling: build, rename, publish, and hydration from the model catalog digest in `nix/model-catalog.json`, so a tag builds against the model data it was cut with rather than whatever the catalog serves that day. Since v1.6.0 that file is upstream's own and its pin matches, so it is read, not carried. Build-time only, nothing here runs in pi. | `scripts/publish-patched.mjs`, `.github/workflows/publish.yml`, `patch/` |
 | This file, and the notice prepended to the published README. | `FORK.md`, `patch/README.fork.md` |
 | The fork's own front door. The README replaces upstream's, so someone landing on the fork is not handed upstream's install instructions and package name as if they were ours, and the issue templates are cut back to the two that mean something here -- upstream's contribution-proposal and pi.dev package-report forms have no bots behind them on a fork. Neither file is packed into npm, so installs are unaffected. On a merge, keep ours: upstream's edits to its README are documentation that lives at pi.dev anyway. | `README.md`, `.github/ISSUE_TEMPLATE/` |
@@ -30,12 +29,14 @@ closed without action. The double-open guard was reported in
 [pi#11684](https://github.com/earendil-works/pi/issues/11684) with a reproduction on two platforms
 and closed `no-action`. Both live here instead. Nothing else about how pi works is changed.
 
-The copy padding was raised by someone else as
+The copy padding was patched here in `1.7.0-max.18` and `max.19` and then dropped. Upstream's
+fullscreen copy path already trims each selected row, and `tuiMode`, `fullscreenCopyOnSelect` and
+`outputPad` cover what a user actually sees, so the patch only changed the paths where the terminal
+owns the selection. It was raised upstream by someone else as
 [pi#11740](https://github.com/earendil-works/pi/issues/11740), which the auto-closer for new
-contributors shut with no reply, so it was never reviewed. Raising it again is worth doing and has
-deliberately been left for later: the argument is short, and their own renderers already erase each
-row before rewriting it, which answers the obvious objection about ghosting. It should come from an
-account that has not already had two issues closed `no-action`.
+contributors shut with no reply, so it was never reviewed. If it is revisited: look for an existing
+setting first, and know that `packages/tui/test/truncated-text.test.ts` is an upstream test whose
+whole purpose is asserting the padding, so going deeper means owning that file.
 
 ## Cutting a release
 
@@ -60,19 +61,13 @@ immutable and a tag pointing at no published artifact has happened before. Befor
 version example in `README.md` and in the first line of this file: a landing page quoting the previous
 release's number is the cheapest thing to get wrong and the first thing a visitor notices.
 
-Everything the fork ships sits under `packages/coding-agent/` except the release tooling and one
-deliberate exception: the three `packages/tui` components listed above. Confirm the diff has not
-spread before tagging:
+Everything the fork ships sits under `packages/coding-agent/` except the release tooling. `packages/tui`
+is upstream's, unmodified. Confirm neither has spread before tagging:
 
 ```
 git diff --name-only v1.7.0..HEAD -- packages/ai packages/agent   # must print nothing
-git diff --name-only v1.7.0..HEAD -- packages/tui                # only the three components + their test
+git diff --name-only v1.7.0..HEAD -- packages/tui                 # must print nothing
 ```
-
-On a merge, upstream may have rewritten the padding in those components or added another one that
-pads. Re-read the no-background branch in each. The rule is *add no filler, never touch the line's
-own content*: an earlier cut of this patch trimmed each finished row, which stripped a trailing space
-the pi logo authors its rows with, and only upstream's `first-time-setup` test caught it.
 
 `publish.yml` runs the suite, publishes through npm trusted publishing, and moves the `update-info`
 pointer once npm actually serves the version. It is the only workflow enabled on the fork: upstream's
