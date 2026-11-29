@@ -474,8 +474,10 @@ export class Markdown implements Component {
 				} else {
 					// Nothing to paint behind the text, so add no right margin and no filler out to the
 					// terminal width: that run of spaces is what a mouse selection picked up as trailing
-					// whitespace. The line's own content is left exactly as it is. Same reasoning as text.ts.
-					lines.push(leftMargin + wrappedLine);
+					// whitespace. The line's own content is left exactly as it is, and a blank line gets
+					// no margin either, so it copies as an empty line rather than a single space.
+					// Same reasoning as text.ts.
+					lines.push(wrappedLine.trim() === "" ? "" : leftMargin + wrappedLine);
 				}
 			}
 		}

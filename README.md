@@ -44,8 +44,8 @@ upstream's documentation — this README deliberately does not duplicate it.
 
 - **Do not run pi.dev's installer** on a machine that should keep this build. It installs official Pi
   over it.
-- **A version here is not an upstream version.** They read `<upstream>-max.<build>`: `1.7.0-max.18` is
-  upstream 1.7.0, the eighteenth build of this fork. The build number counts every build of the fork and
+- **A version here is not an upstream version.** They read `<upstream>-max.<build>`: `1.7.0-max.19` is
+  upstream 1.7.0, the nineteenth build of this fork. The build number counts every build of the fork and
   never resets, so it names exactly one published artifact.
 
 ## How builds are published

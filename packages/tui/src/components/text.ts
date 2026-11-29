@@ -89,7 +89,7 @@ export class Text implements Component {
 				// whitespace. The line's own content is left exactly as it is. Both renderers erase the
 				// whole row before rewriting it (`\x1b[2K`), so a short row cannot leave the previous
 				// frame's characters behind.
-				contentLines.push(leftMargin + line);
+				contentLines.push(line.trim() === "" ? "" : leftMargin + line);
 			}
 		}
 

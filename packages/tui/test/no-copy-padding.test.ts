@@ -71,4 +71,15 @@ describe("uncoloured rows carry no padding a selection can copy", () => {
 		const lines = new Text("hi", 1, 0, bg).render(20);
 		assert.strictEqual(stripTerminalSequences(lines[0]!).length, 20);
 	});
+
+	it("a blank line copies as nothing, not as a margin", () => {
+		// Two paragraphs separated by a blank row: the blank row must not carry the left margin,
+		// or every copied transcript arrives with a line holding a single space.
+		const lines = new Markdown("first\n\nsecond", 1, 0, defaultMarkdownTheme).render(80);
+		const rendered = lines.map((line) => stripTerminalSequences(line));
+		assert.ok(rendered.includes(""), `expected an empty separator row, got ${JSON.stringify(rendered)} `);
+		for (const line of rendered) {
+			assert.ok(!line.endsWith(" ") || line.trim() !== "", `row ends in a space: ${JSON.stringify(line)}`);
+		}
+	});
 });
