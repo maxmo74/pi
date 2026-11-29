@@ -1,7 +1,7 @@
 # pi fork
 
 Personal fork of [pi](https://github.com/earendil-works/pi), published as `@maxmo74/pi-coding-agent`.
-Built from upstream release tags; versions are `<upstream>-max.<build>`, e.g. `1.6.0-max.16`. The number
+Built from upstream release tags; versions are `<upstream>-max.<build>`, e.g. `1.7.0-max.17`. The number
 after `max.` counts builds of the whole fork and never resets, so it names exactly one published build.
 (0 through 8 were numbered per upstream line and therefore repeat; the counter restarted at 15.)
 Not affiliated with or endorsed by upstream.
@@ -16,7 +16,7 @@ This is the whole fork. Everything is under `packages/coding-agent/` except the 
 | A session that another running pi holds open is refused at every resume entry point, naming the pid. Two writers on one file fork its history and only the last branch stays visible, with no warning. `PI_ALLOW_SHARED_SESSION=1` resumes anyway. | `src/core/session-ownership.ts` (new), `src/main.ts`, `src/core/agent-session-runtime.ts` |
 | Deleting a session is refused while a registered pi holds it. A pi that reports no ownership -- any official install on Linux, which never registers -- does not block cleanup, because a delete is recoverable and a move is not. | `src/core/session-delete.ts` (new) |
 | `pi update` resolves only from the npm scope this build was published in, and refuses a package name outside it. Upstream's advice to run pi.dev's installer is suppressed: it would install official pi over these patches. | `src/utils/version-check.ts`, `src/package-manager-cli.ts` |
-| Deleting or moving a session keeps the picker where it was: the row on screen is corrected or removed instead of the list being re-read. A reload arrives in pages and the cursor gets clamped to the page in hand, so working near the bottom of a long list dropped it into the middle. Upstream fixed the same bug in v1.6.0 by re-finding the selection by path across partial reloads, which also covers their new rename; that removes the bug, while this avoids the re-read of a long list. A move still needs ours either way, because a move changes the path upstream would search for. Simplifying this to ride on upstream's mechanism is open work. | `components/session-selector.ts` |
+| Deleting or moving a session keeps the picker where it was: the row on screen is corrected or removed instead of the list being re-read. A reload arrives in pages and the cursor gets clamped to the page in hand, so working near the bottom of a long list dropped it into the middle. Upstream fixed the same bug in v1.6.0 by re-finding the selection by path across partial reloads, which also covers their new rename. This is not a second fix for it: their re-find is what lands the cursor correctly here, and what remains is the in-place rewrite of the moved row's path and folder, which only a move can need because the move changes the key their re-find searches for, plus a delete that filters the cached list instead of re-reading a session store that reaches hundreds of megabytes. Checked against their mechanism in v1.7.0 and left alone. | `components/session-selector.ts` |
 | A session whose file is already stored in the starting directory, but whose header names another one, is relabelled in place. Moving it used to refuse with "storage paths are identical", which was true and useless: the header was the only thing wrong. | `src/core/session-move.ts` |
 | Release tooling: build, rename, publish, and hydration from the model catalog digest in `nix/model-catalog.json`, so a tag builds against the model data it was cut with rather than whatever the catalog serves that day. Since v1.6.0 that file is upstream's own and its pin matches, so it is read, not carried. Build-time only, nothing here runs in pi. | `scripts/publish-patched.mjs`, `.github/workflows/publish.yml`, `patch/` |
 | This file, and the notice prepended to the published README. | `FORK.md`, `patch/README.fork.md` |
@@ -43,7 +43,7 @@ git merge --no-ff release/v1.5.2                      # port with history, do no
 npm ci --ignore-scripts
 node scripts/publish-patched.mjs --hydrate          # model data by digest, not by live scrape
 npm run build:offline && npm run check
-git tag v1.6.0-max.16 && git push origin v1.6.0-max.16
+git tag v1.7.0-max.17 && git push origin v1.7.0-max.17
 ```
 
 The tag must match the version `publish-patched.mjs` derives from the registry -- one above the highest
@@ -74,5 +74,11 @@ gh api repos/maxmo74/pi/actions/workflows --jq '.workflows[]
 `packages/env` and cannot complete in this checkout; nothing in the fork's diff reaches it.
 
 ```
-PI_CODING_AGENT_DIR=$(mktemp -d) npm test --workspace @earendil-works/pi-coding-agent
+HOME=$(mktemp -d) npm test --workspace @earendil-works/pi-coding-agent
 ```
+
+Isolate with `HOME`, not `PI_CODING_AGENT_DIR`. Since v1.7.0 the resume command pi prints on exit gains
+`--agent-dir <dir>` whenever the agent directory is not the default, so any non-default agent directory
+makes upstream's own regression test `5080-signal-shutdown-extension-cleanup` fail on a checkout that
+matches upstream exactly. A temporary `HOME` isolates more anyway: the agent directory, the settings, and
+the session store.
