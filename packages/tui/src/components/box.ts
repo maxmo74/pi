@@ -139,10 +139,16 @@ export class Box implements Component {
 	}
 
 	private applyBg(line: string, width: number): string {
+		if (!this.bgFn) {
+			// Nothing behind the text, so add no filler out to the terminal width: that filler is what
+			// mouse selection picked up as trailing spaces. The child's own line is left as it is.
+			// See text.ts.
+			return line;
+		}
 		const visLen = visibleWidth(line);
 		const padNeeded = Math.max(0, width - visLen);
 		const padded = line + " ".repeat(padNeeded);
 		// Already padded to width, so apply the background directly instead of measuring the line again.
-		return this.bgFn ? this.bgFn(padded) : padded;
+		return this.bgFn(padded);
 	}
 }

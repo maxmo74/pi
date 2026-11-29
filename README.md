@@ -14,7 +14,7 @@ from official Pi migrates nothing and loses nothing.
 
 ## What behaves differently
 
-Three things. Each one exists because the same request upstream was closed.
+Four things. Each one exists because the same request upstream went nowhere.
 
 **Move a session between folders.** In the `/resume` picker, `Ctrl+Y` moves a session recorded under
 another directory into the folder you started Pi in, keeping its id and its whole history. Upstream
@@ -31,6 +31,12 @@ package name from anywhere else, so the update path cannot be redirected to anot
 offers official Pi as an upgrade. When upstream ships a release this fork has not rebuilt yet, Pi says
 so instead of offering an update.
 
+**Copy text without copying its padding.** A row with nothing painted behind it used to be padded out to
+the full terminal width, so selecting chat text with the mouse also copied a right-hand margin and a run
+of trailing spaces. Those rows now stop after their content; rows that carry a background keep their
+fill. Asked upstream as [pi#11740](https://github.com/earendil-works/pi/issues/11740), which the
+auto-closer for new contributors shut without a reply.
+
 Everything else is upstream and unmodified. For how Pi works, read [pi.dev](https://pi.dev) and
 upstream's documentation — this README deliberately does not duplicate it.
 
@@ -38,8 +44,8 @@ upstream's documentation — this README deliberately does not duplicate it.
 
 - **Do not run pi.dev's installer** on a machine that should keep this build. It installs official Pi
   over it.
-- **A version here is not an upstream version.** They read `<upstream>-max.<build>`: `1.7.0-max.17` is
-  upstream 1.7.0, the seventeenth build of this fork. The build number counts every build of the fork and
+- **A version here is not an upstream version.** They read `<upstream>-max.<build>`: `1.7.0-max.18` is
+  upstream 1.7.0, the eighteenth build of this fork. The build number counts every build of the fork and
   never resets, so it names exactly one published artifact.
 
 ## How builds are published
@@ -56,7 +62,7 @@ procedure: **[FORK.md](FORK.md)**.
 
 Problems with Pi itself belong upstream at
 [earendil-works/pi](https://github.com/earendil-works/pi), where the people who wrote it will see them.
-This repository's issues are for the three behaviours above.
+This repository's issues are for the behaviours listed above.
 
 ## License
 

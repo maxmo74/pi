@@ -1,5 +1,5 @@
 import type { Component } from "../tui.ts";
-import { applyBackgroundToLine, flattenLines, visibleWidth, wrapTextWithAnsi } from "../utils.ts";
+import { applyBackgroundToLine, flattenLines, wrapTextWithAnsi } from "../utils.ts";
 
 /**
  * Text component - displays multi-line text with word wrapping
@@ -80,17 +80,16 @@ export class Text implements Component {
 		const contentLines: string[] = [];
 
 		for (const line of wrappedLines) {
-			// Add margins
-			const lineWithMargins = leftMargin + line + rightMargin;
-
 			// Apply background if specified (this also pads to full width)
 			if (this.customBgFn) {
-				contentLines.push(applyBackgroundToLine(lineWithMargins, width, this.customBgFn));
+				contentLines.push(applyBackgroundToLine(leftMargin + line + rightMargin, width, this.customBgFn));
 			} else {
-				// No background - just pad to width with spaces
-				const visibleLen = visibleWidth(lineWithMargins);
-				const paddingNeeded = Math.max(0, width - visibleLen);
-				contentLines.push(lineWithMargins + " ".repeat(paddingNeeded));
+				// Nothing to paint behind the text, so add no right margin and no filler out to the
+				// terminal width: that run of spaces is what a mouse selection picked up as trailing
+				// whitespace. The line's own content is left exactly as it is. Both renderers erase the
+				// whole row before rewriting it (`\x1b[2K`), so a short row cannot leave the previous
+				// frame's characters behind.
+				contentLines.push(leftMargin + line);
 			}
 		}
 
@@ -98,7 +97,7 @@ export class Text implements Component {
 		const emptyLine = " ".repeat(width);
 		const emptyLines: string[] = [];
 		for (let i = 0; i < this.paddingY; i++) {
-			const line = this.customBgFn ? applyBackgroundToLine(emptyLine, width, this.customBgFn) : emptyLine;
+			const line = this.customBgFn ? applyBackgroundToLine(emptyLine, width, this.customBgFn) : "";
 			emptyLines.push(line);
 		}
 

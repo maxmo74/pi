@@ -430,7 +430,7 @@ export class Markdown implements Component {
 		const emptyLine = " ".repeat(width);
 		const emptyLines: string[] = [];
 		for (let i = 0; i < this.paddingY; i++) {
-			const line = bgFn ? applyBackgroundToLine(emptyLine, width, bgFn) : emptyLine;
+			const line = bgFn ? applyBackgroundToLine(emptyLine, width, bgFn) : "";
 			emptyLines.push(line);
 		}
 		flattenLines(emptyLines);
@@ -469,13 +469,13 @@ export class Markdown implements Component {
 				continue;
 			}
 			for (const wrappedLine of wrapTextWithAnsi(line, contentWidth)) {
-				const lineWithMargins = leftMargin + wrappedLine + rightMargin;
 				if (bgFn) {
-					lines.push(applyBackgroundToLine(lineWithMargins, width, bgFn));
+					lines.push(applyBackgroundToLine(leftMargin + wrappedLine + rightMargin, width, bgFn));
 				} else {
-					// No background - just pad to width
-					const paddingNeeded = Math.max(0, width - visibleWidth(lineWithMargins));
-					lines.push(lineWithMargins + " ".repeat(paddingNeeded));
+					// Nothing to paint behind the text, so add no right margin and no filler out to the
+					// terminal width: that run of spaces is what a mouse selection picked up as trailing
+					// whitespace. The line's own content is left exactly as it is. Same reasoning as text.ts.
+					lines.push(leftMargin + wrappedLine);
 				}
 			}
 		}
