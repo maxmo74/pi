@@ -1,7 +1,7 @@
 # pi fork
 
 Personal fork of [pi](https://github.com/earendil-works/pi), published as `@maxmo74/pi-coding-agent`.
-Built from upstream release tags; versions are `<upstream>-max.<build>`, e.g. `1.7.0-max.19`. The number
+Built from upstream release tags; versions are `<upstream>-max.<build>`, e.g. `1.8.0-max.20`. The number
 after `max.` counts builds of the whole fork and never resets, so it names exactly one published build.
 (0 through 8 were numbered per upstream line and therefore repeat; the counter restarted at 15.)
 Not affiliated with or endorsed by upstream.
@@ -51,7 +51,7 @@ cd ../worktrees/release-v1.6.0
 git merge --no-ff release/v1.5.2                      # port with history, do not re-diff
 npm ci --ignore-scripts
 node scripts/publish-patched.mjs --hydrate          # model data by digest, not by live scrape
-npm run build:offline && npm run check
+npm run build:offline && npm run check   # check needs the hydrated data
 git tag v1.7.0-max.17 && git push origin v1.7.0-max.17
 ```
 
@@ -61,12 +61,17 @@ immutable and a tag pointing at no published artifact has happened before. Befor
 version example in `README.md` and in the first line of this file: a landing page quoting the previous
 release's number is the cheapest thing to get wrong and the first thing a visitor notices.
 
+Two resolutions come up on almost every merge: `forkFromOwned` keeps our `withSessionFileUsage`
+wrapper around whatever upstream passes to the `SessionManager` constructor, and the resume and fork
+paths in `agent-session-runtime.ts` keep the refusal guard and the `finally` dispose while taking
+upstream's `sessionDir` and `cwdOverride` arguments. Without the second one, a session resumed
+through "continue in current cwd" or a custom `--session-dir` loses where it lives.
 Everything the fork ships sits under `packages/coding-agent/` except the release tooling. `packages/tui`
 is upstream's, unmodified. Confirm neither has spread before tagging:
 
 ```
-git diff --name-only v1.7.0..HEAD -- packages/ai packages/agent   # must print nothing
-git diff --name-only v1.7.0..HEAD -- packages/tui                 # must print nothing
+git diff --name-only <upstream-tag>..HEAD -- packages/ai packages/agent   # must print nothing
+git diff --name-only <upstream-tag>..HEAD -- packages/tui                 # must print nothing
 ```
 
 `publish.yml` runs the suite, publishes through npm trusted publishing, and moves the `update-info`
