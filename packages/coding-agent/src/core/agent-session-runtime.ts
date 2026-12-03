@@ -256,7 +256,13 @@ export class AgentSessionRuntime {
 		if (refusal) {
 			throw new Error(refusal);
 		}
-		const sessionManager = SessionManager.open(sessionPath, undefined, options?.cwdOverride);
+		// Carry the custom session directory across the switch: v1.8.0 made an open without one mean
+		// "new sessions go to the cwd's default folder", which is not what a resume of an open session wants.
+		const sessionManager = SessionManager.open(
+			sessionPath,
+			this.session.sessionManager.getCustomSessionDir(),
+			options?.cwdOverride,
+		);
 		await this.replaceWithManager(sessionManager, "resume", previousSessionFile, options?.projectTrustContextFactory);
 		await this.finishSessionReplacement(options?.withSession);
 		return { cancelled: false };
@@ -273,7 +279,7 @@ export class AgentSessionRuntime {
 		}
 
 		const previousSessionFile = this.session.sessionFile;
-		const sessionDir = this.session.sessionManager.getSessionDir();
+		const sessionDir = this.session.sessionManager.getCustomSessionDir();
 		const sessionManager = this.session.sessionManager.isPersisted()
 			? SessionManager.create(this.cwd, sessionDir, { parentSession: options?.parentSession })
 			: SessionManager.inMemory(this.cwd, { parentSession: options?.parentSession });
@@ -319,7 +325,7 @@ export class AgentSessionRuntime {
 			if (!currentSessionFile) {
 				throw new Error("Persisted session is missing a session file");
 			}
-			const sessionDir = this.session.sessionManager.getSessionDir();
+			const sessionDir = this.session.sessionManager.getCustomSessionDir();
 			if (!targetLeafId) {
 				const sessionManager = SessionManager.create(this.cwd, sessionDir, { parentSession: currentSessionFile });
 				await this.replaceWithManager(sessionManager, "fork", previousSessionFile);
@@ -330,7 +336,8 @@ export class AgentSessionRuntime {
 			if (!existsSync(currentSessionFile)) {
 				throw new Error("This session has not been saved yet. Send a message before cloning or forking it.");
 			}
-			const sessionManager = SessionManager.open(currentSessionFile, sessionDir);
+			// Keep the cwd the session runs in; it differs from the header's after "continue in current cwd".
+			const sessionManager = SessionManager.open(currentSessionFile, sessionDir, this.cwd);
 			try {
 				const forkedSessionPath = sessionManager.createBranchedSession(targetLeafId);
 				if (!forkedSessionPath) throw new Error("Failed to create forked session");
@@ -399,7 +406,11 @@ export class AgentSessionRuntime {
 			withSessionOwnershipGate(() => copyFileSync(resolvedPath, destinationPath, constants.COPYFILE_EXCL));
 		}
 
-		const sessionManager = SessionManager.open(destinationPath, sessionDir, cwdOverride);
+		const sessionManager = SessionManager.open(
+			destinationPath,
+			this.session.sessionManager.getCustomSessionDir(),
+			cwdOverride,
+		);
 		try {
 			await this.replaceWithManager(sessionManager, "resume", previousSessionFile);
 		} catch (error) {
