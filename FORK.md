@@ -1,7 +1,7 @@
 # pi fork
 
 Personal fork of [pi](https://github.com/earendil-works/pi), published as `@maxmo74/pi-coding-agent`.
-Built from upstream release tags; versions are `<upstream>-max.<build>`, e.g. `1.8.0-max.20`. The number
+Built from upstream release tags; versions are `<upstream>-max.<build>`, e.g. `1.9.0-max.21`. The number
 after `max.` counts builds of the whole fork and never resets, so it names exactly one published build.
 (0 through 8 were numbered per upstream line and therefore repeat; the counter restarted at 15.)
 Not affiliated with or endorsed by upstream.
@@ -37,6 +37,14 @@ owns the selection. It was raised upstream by someone else as
 contributors shut with no reply, so it was never reviewed. If it is revisited: look for an existing
 setting first, and know that `packages/tui/test/truncated-text.test.ts` is an upstream test whose
 whole purpose is asserting the padding, so going deeper means owning that file.
+
+Upstream asks forks one thing, and a build of this fork ships it either way: the Google AI Ultra sign-in
+uses a Google OAuth client Google approved for pi alone (`PI_GOOGLE_AI_ULTRA_CLIENT` in
+`core/client-identity.ts`), and a fork is expected to register its own. This fork carries upstream's
+constant untouched and does not use that sign-in, so `/login google-ai-ultra` from a `@maxmo74` build
+authenticates through pi's client. Doing it properly needs a Google Cloud project of its own, so this is
+a documented gap rather than a patch: anyone who actually needs that sign-in should register a client
+instead of routing through this one.
 
 ## Cutting a release
 
