@@ -88,9 +88,12 @@ CI, Nix, npm audit, model-catalog publishing, preview packages and the issue and
 disabled, because they build or publish things this fork does not ship, and several of them act on
 issues. `gh workflow enable "<name>"` reverses any of them.
 
-A merge of a new upstream release can add workflow files, and GitHub registers those **enabled**. Anything
-on a `schedule` then runs from the default branch, which is a release line, so a fork with no signing
-secrets nightly-fails an upstream macOS app build. Re-check after every merge:
+A merge can add workflow files, and GitHub registers those **enabled** -- but only once the file is
+reachable from the default branch. So the check right after a merge passes and is worthless: it is
+flipping the default branch to the new line that registers them. Re-check **after** moving the default
+branch, every time. This is how `p4-mac` fired a scheduled macOS app build against `release/v1.9.0` on
+2026-12-11 with the fork holding none of the signing secrets; `build` failed and the signing and
+notarizing jobs were skipped, so nothing was published, but the ordering is the bug.
 
 ```
 gh api repos/maxmo74/pi/actions/workflows --jq '.workflows[]
