@@ -110,6 +110,15 @@ gh api repos/maxmo74/pi/actions/workflows --jq '.workflows[]
 HOME=$(mktemp -d) npm test --workspace @earendil-works/pi-coding-agent
 ```
 
+The pinned catalog can also lag the tag it is pinned to. v1.10.0 added `gpt-6.3-astra` to its catalog
+sources, but the published catalog revision in `nix/model-catalog.json` predates it, so a pinned build
+type-checks three `packages/ai` tests against a model the data does not carry. That is the mirror image of
+`1.5.0-max.5`, where a live scrape produced a catalog *behind* the tag's tests. The wrong answer is
+`generate-models`, which re-scrapes the providers and is what caused the first incident; the right answer
+is to wait for upstream's catalog publish to catch up, then `npm run update:model-catalog-pin`, which
+prints `Kept <revision>` while the revision is unchanged and moves it when it is not. Holding the release
+costs little: the fix is upstream's to make, and `npm run check` going red is the gate doing its job.
+
 Isolate with `HOME`, not `PI_CODING_AGENT_DIR`. Since v1.7.0 the resume command pi prints on exit gains
 `--agent-dir <dir>` whenever the agent directory is not the default, so any non-default agent directory
 makes upstream's own regression test `5080-signal-shutdown-extension-cleanup` fail on a checkout that
