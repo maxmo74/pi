@@ -37,7 +37,7 @@ tree is copied from the current build output.
 Options:
   --hydrate          Load model data from the pinned upstream pi-ai release and exit
   --publish          Publish the staged package instead of only preparing it
-  --revision <n>     Patch revision; defaults to the next unused one in the registry
+  --revision <n>     Verify the requested revision matches the fork revision
   --help             Show this usage
 `);
 }
@@ -87,41 +87,14 @@ function git(args) {
 	return execFileSync("git", args, { cwd: repoRoot, encoding: "utf8" }).trim();
 }
 
-/** Versions npm already holds for this name; an unpublished package has none. */
-function publishedVersions() {
-	try {
-		const output = execFileSync("npm", ["view", publishedName, "versions", "--json"], {
-			cwd: repoRoot,
-			encoding: "utf8",
-			stdio: ["ignore", "pipe", "ignore"],
-		}).trim();
-		const parsed = JSON.parse(output);
-		return typeof parsed === "string" ? [parsed] : parsed;
-	} catch {
-		return [];
-	}
-}
-
 const source = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8"));
 const upstreamVersion = source.version;
 
-// The registry decides the next revision, so releasing the same upstream version twice cannot
-// collide with a version npm already holds, and npm versions are effectively immutable.
-// The revision is a build counter for the whole fork, not a per-upstream-version one: it never resets,
-// so a revision identifies exactly one published build and also says how many have shipped. Revisions
-// 0-8 were numbered per upstream line and so were reused; the counter starts above every number that
-// has ever been published, which keeps old and new builds distinguishable by number alone.
-const FIRST_GLOBAL_REVISION = 15;
-const registry = publishedVersions();
-const revisions = registry
-	.map((entry) => /-max\.(\d+)$/.exec(entry))
-	.filter((match) => match)
-	.map((match) => Number(match[1]));
-const revision =
-	options.revision === undefined
-		? Math.max(...revisions, FIRST_GLOBAL_REVISION - 1) + 1
-		: Number(options.revision);
-if (!Number.isInteger(revision) || revision < 0) throw new Error(`Invalid revision: ${options.revision}`);
+// Bump only for a new fork feature or fix, never for an upstream-only port.
+const revision = 22;
+if (options.revision !== undefined && options.revision !== String(revision)) {
+	throw new Error(`Requested max.${options.revision} does not match fork revision max.${revision}.`);
+}
 // A prerelease suffix rather than build metadata: semver ignores build metadata, so "1.4.0+max.1"
 // never compares as newer than "1.4.0+max.0" and `pi update` would stop offering upgrades.
 const version = `${upstreamVersion}-max.${revision}`;
@@ -193,7 +166,6 @@ const published = {
 };
 writeFileSync(join(staging, "package.json"), `${JSON.stringify(published, null, "	")}\n`);
 console.log(`Staged ${publishedName}@${version} in ${staging}`);
-console.log(`Registry versions: ${registry.length ? registry.join(", ") : "none"}`);
 
 if (!options.publish) {
 	execFileSync("npm", ["publish", "--dry-run", "--tag", publishTag], { cwd: staging, stdio: "inherit" });

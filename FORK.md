@@ -1,9 +1,9 @@
 # pi fork
 
 Personal fork of [pi](https://github.com/earendil-works/pi), published as `@maxmo74/pi-coding-agent`.
-Built from upstream release tags; versions are `<upstream>-max.<build>`, e.g. `1.10.0-max.22`. The number
-after `max.` counts builds of the whole fork and never resets, so it names exactly one published build.
-(0 through 8 were numbered per upstream line and therefore repeat; the counter restarted at 15.)
+Built from upstream release tags; versions are `<upstream>-max.<revision>`, e.g. `1.10.0-max.22`.
+From revision 22 onward, increment only for new fork features or fixes. Upstream-only ports, docs and
+routine release maintenance keep the suffix. Only the full version identifies a published artifact.
 Not affiliated with or endorsed by upstream.
 
 ## Changes vs upstream
@@ -72,8 +72,8 @@ Hydrate before committing the merge, not just before building. Upstream's pre-co
 `npm run check`, so a merge commit made against an unhydrated checkout is refused -- and `--hydrate`
 has to be re-run after any merge that moves the catalog pin.
 
-The tag must match the version `publish-patched.mjs` derives from the registry -- one above the highest
-`max.<build>` npm holds -- and it refuses to build when the two disagree, because npm versions are
+For a fork feature or fix, increment `const revision` in `scripts/publish-patched.mjs` once before release.
+The tag and any requested revision must match the script. Never republish the same full version: npm versions are
 immutable and a tag pointing at no published artifact has happened before. Before tagging, replace the
 version example in `README.md` and in the first line of this file: a landing page quoting the previous
 release's number is the cheapest thing to get wrong and the first thing a visitor notices.

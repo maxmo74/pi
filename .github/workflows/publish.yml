@@ -32,7 +32,7 @@ jobs:
     # changes the glibc, procps and npm a published artifact was built and tested on. The build step
     # prints the release so a provenance question has a log line to answer it.
     runs-on: ubuntu-24.04
-    # Two publishes at once would race on the next free revision and on the pointer branch.
+    # Two publishes at once would race on the pointer branch.
     concurrency:
       group: publish-patched
       cancel-in-progress: false
