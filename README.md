@@ -12,6 +12,8 @@ npm install -g @maxmo74/pi-coding-agent    # Node 22.19 or newer
 Update with `pi update`. Sessions, credentials and settings live in `~/.pi` either way, so moving to or
 from official Pi migrates nothing and loses nothing.
 
+[Pi Server investigation](PI-SERVER.md): P4 trial results and options for resuming sessions from another terminal. Not a shipped feature.
+
 ## What behaves differently
 
 Three things. Each one exists because the same request upstream went nowhere.
