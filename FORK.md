@@ -18,6 +18,7 @@ This is the whole fork. Everything is under `packages/coding-agent/` except the 
 | `pi update` resolves only from the npm scope this build was published in, and refuses a package name outside it. Upstream's advice to run pi.dev's installer is suppressed: it would install official pi over these patches. | `src/utils/version-check.ts`, `src/package-manager-cli.ts` |
 | Deleting or moving a session keeps the picker where it was: the row on screen is corrected or removed instead of the list being re-read. A reload arrives in pages and the cursor gets clamped to the page in hand, so working near the bottom of a long list dropped it into the middle. Upstream fixed the same bug in v1.6.0 by re-finding the selection by path across partial reloads, which also covers their new rename. This is not a second fix for it: their re-find is what lands the cursor correctly here, and what remains is the in-place rewrite of the moved row's path and folder, which only a move can need because the move changes the key their re-find searches for, plus a delete that filters the cached list instead of re-reading a session store that reaches hundreds of megabytes. Checked against their mechanism in v1.7.0 and left alone. | `components/session-selector.ts` |
 | A session whose file is already stored in the starting directory, but whose header names another one, is relabelled in place. Moving it used to refuse with "storage paths are identical", which was true and useless: the header was the only thing wrong. | `src/core/session-move.ts` |
+| The resume picker's header names the directory it is offering sessions from, tail-fitted so a long path stays readable in a narrow window. Before it, working out which folder the list was showing meant choosing a session and looking. | `components/session-selector.ts` |
 | Release tooling: build, rename, publish, and hydration from the model catalog digest in `nix/model-catalog.json`, so a tag builds against the model data it was cut with rather than whatever the catalog serves that day. Since v1.6.0 that file is upstream's own and its pin matches, so it is read, not carried. Build-time only, nothing here runs in pi. | `scripts/publish-patched.mjs`, `.github/workflows/publish.yml`, `patch/` |
 | This file, and the notice prepended to the published README. | `FORK.md`, `patch/README.fork.md` |
 | The fork's own front door. The README replaces upstream's, so someone landing on the fork is not handed upstream's install instructions and package name as if they were ours, and the issue templates are cut back to the two that mean something here -- upstream's contribution-proposal and pi.dev package-report forms have no bots behind them on a fork. Neither file is packed into npm, so installs are unaffected. On a merge, keep ours: upstream's edits to its README are documentation that lives at pi.dev anyway. | `README.md`, `.github/ISSUE_TEMPLATE/` |
@@ -52,6 +53,11 @@ Tag first; a tag push is what publishes. Build from the upstream release **tag**
 ahead of it: the published manifest pins its sibling packages to the released version, so building
 past the tag ships code that calls exports the pinned siblings do not have.
 
+**Read upstream's own CI on the tag before building.** It costs one page load and predicts the failure
+that actually stops a release here: a tag whose tests name models its published catalog does not carry
+cannot type-check for them, and building it from the same pin cannot do better than upstream did. Two
+red test jobs on the tag is the signal to hold, not to work around.
+
 ```
 git fetch --tags upstream
 git worktree add -b release/v1.6.0 ../worktrees/release-v1.6.0 v1.6.0
@@ -62,6 +68,10 @@ node scripts/publish-patched.mjs --hydrate          # model data by digest, not 
 npm run build:offline && npm run check   # check needs the hydrated data
 git tag v1.7.0-max.17 && git push origin v1.7.0-max.17
 ```
+
+Hydrate before committing the merge, not just before building. Upstream's pre-commit hook runs
+`npm run check`, so a merge commit made against an unhydrated checkout is refused -- and `--hydrate`
+has to be re-run after any merge that moves the catalog pin.
 
 The tag must match the version `publish-patched.mjs` derives from the registry -- one above the highest
 `max.<build>` npm holds -- and it refuses to build when the two disagree, because npm versions are
