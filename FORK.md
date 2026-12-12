@@ -1,7 +1,7 @@
 # pi fork
 
 Personal fork of [pi](https://github.com/earendil-works/pi), published as `@maxmo74/pi-coding-agent`.
-Built from upstream release tags; versions are `<upstream>-max.<build>`, e.g. `1.9.0-max.21`. The number
+Built from upstream release tags; versions are `<upstream>-max.<build>`, e.g. `1.10.0-max.22`. The number
 after `max.` counts builds of the whole fork and never resets, so it names exactly one published build.
 (0 through 8 were numbered per upstream line and therefore repeat; the counter restarted at 15.)
 Not affiliated with or endorsed by upstream.
