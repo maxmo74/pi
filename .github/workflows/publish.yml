@@ -96,13 +96,8 @@ jobs:
           node --version
           npm --version
 
-      # Model data comes from the revision pinned in nix/model-catalog.json instead of a live
-      # provider scrape, which is what `npm run release` and the Nix build do. `npm run build`
-      # regenerates it by querying each provider's listing endpoint, and a provider that answers
-      # with a truncated list yields a catalog whose model IDs do not match the ones this tag's own
-      # tests name, so `npm run check` fails with type errors in packages/ai about a tree that is
-      # fine -- which is what happened to the first attempt at 1.5.0-max.5. A pinned revision also
-      # means the tag builds with the same model data every time, which is the point of a tag.
+      # Use the matching official pi-ai release, verified against patch/pi-ai.integrity.
+      # A live provider scrape can be incomplete and the Nix pin can lag the release.
       - name: Hydrate the pinned model catalog
         run: node scripts/publish-patched.mjs --hydrate
 

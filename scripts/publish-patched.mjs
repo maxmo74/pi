@@ -8,7 +8,8 @@
 // creates the package and for recovery when CI cannot run.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -34,7 +35,7 @@ Run \`node scripts/publish-patched.mjs --hydrate\` then \`npm run build:offline\
 tree is copied from the current build output.
 
 Options:
-  --hydrate          Load model data from the pinned catalog revision and exit (see below)
+  --hydrate          Load model data from the pinned upstream pi-ai release and exit
   --publish          Publish the staged package instead of only preparing it
   --revision <n>     Patch revision; defaults to the next unused one in the registry
   --help             Show this usage
@@ -55,18 +56,30 @@ if (options.help) {
 }
 
 if (options.hydrate) {
-	const pinPath = join(repoRoot, "nix", "model-catalog.json");
-	const revision = JSON.parse(readFileSync(pinPath, "utf8")).revision;
-	if (!/^sha256-[0-9a-f]{64}$/.test(revision)) throw new Error(`${pinPath} does not pin a sha256 revision`);
-	// The typed catalog is the representation whose bytes a revision hashes.
-	const response = await fetch(`https://pi.dev/api/models/revisions/${revision}?types=chat,image,classifier`);
-	if (!response.ok) throw new Error(`Catalog revision ${revision} is unavailable: HTTP ${response.status}`);
+	const version = JSON.parse(readFileSync(join(repoRoot, "packages/ai/package.json"), "utf8")).version;
+	const integrity = readFileSync(join(repoRoot, "patch/pi-ai.integrity"), "utf8").trim();
+	const response = await fetch(`https://registry.npmjs.org/@earendil-works/pi-ai/-/pi-ai-${version}.tgz`);
+	if (!response.ok) throw new Error(`pi-ai@${version} unavailable: HTTP ${response.status}`);
 	const bytes = Buffer.from(await response.arrayBuffer());
-	if (`sha256-${createHash("sha256").update(bytes).digest("hex")}` !== revision) {
-		throw new Error(`Catalog revision ${revision} does not match its content`);
+	if (`sha512-${createHash("sha512").update(bytes).digest("base64")}` !== integrity) {
+		throw new Error(`pi-ai@${version} does not match patch/pi-ai.integrity`);
 	}
-	hydrateModelCatalogBytes(repoRoot, bytes);
-	console.log(`Model data hydrated from pinned catalog ${revision}`);
+	// Read only data, never execute package code. Undo the API and type:id grouping for upstream's importer.
+	const directory = mkdtempSync(join(tmpdir(), "pi-ai-"));
+	try {
+		const data = "package/dist/providers/data";
+		execFileSync("tar", ["-xzf", "-", "-C", directory, data], { input: bytes });
+		const catalog = {};
+		for (const file of readdirSync(join(directory, data))) {
+			if (file.startsWith(".") || !file.endsWith(".json")) continue;
+			const groups = JSON.parse(readFileSync(join(directory, data, file), "utf8"));
+			catalog[file.slice(0, -5)] = Object.values(groups).flatMap(Object.values);
+		}
+		hydrateModelCatalogBytes(repoRoot, Buffer.from(JSON.stringify(catalog)));
+	} finally {
+		rmSync(directory, { recursive: true, force: true });
+	}
+	console.log(`Model data hydrated from pinned @earendil-works/pi-ai@${version}`);
 	process.exit(0);
 }
 

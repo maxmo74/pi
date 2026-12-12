@@ -19,7 +19,7 @@ This is the whole fork. Everything is under `packages/coding-agent/` except the 
 | Deleting or moving a session keeps the picker where it was: the row on screen is corrected or removed instead of the list being re-read. A reload arrives in pages and the cursor gets clamped to the page in hand, so working near the bottom of a long list dropped it into the middle. Upstream fixed the same bug in v1.6.0 by re-finding the selection by path across partial reloads, which also covers their new rename. This is not a second fix for it: their re-find is what lands the cursor correctly here, and what remains is the in-place rewrite of the moved row's path and folder, which only a move can need because the move changes the key their re-find searches for, plus a delete that filters the cached list instead of re-reading a session store that reaches hundreds of megabytes. Checked against their mechanism in v1.7.0 and left alone. | `components/session-selector.ts` |
 | A session whose file is already stored in the starting directory, but whose header names another one, is relabelled in place. Moving it used to refuse with "storage paths are identical", which was true and useless: the header was the only thing wrong. | `src/core/session-move.ts` |
 | The resume picker's header names the directory it is offering sessions from, tail-fitted so a long path stays readable in a narrow window. Before it, working out which folder the list was showing meant choosing a session and looking. | `components/session-selector.ts` |
-| Release tooling: build, rename, publish, and hydration from the model catalog digest in `nix/model-catalog.json`, so a tag builds against the model data it was cut with rather than whatever the catalog serves that day. Since v1.6.0 that file is upstream's own and its pin matches, so it is read, not carried. Build-time only, nothing here runs in pi. | `scripts/publish-patched.mjs`, `.github/workflows/publish.yml`, `patch/` |
+| Release tooling: build, rename, publish, and hydrate from the matching official `@earendil-works/pi-ai` npm release, verified against `patch/pi-ai.integrity`. Build-time only. | `scripts/publish-patched.mjs`, `.github/workflows/publish.yml`, `patch/` |
 | This file, and the notice prepended to the published README. | `FORK.md`, `patch/README.fork.md` |
 | The fork's own front door. The README replaces upstream's, so someone landing on the fork is not handed upstream's install instructions and package name as if they were ours, and the issue templates are cut back to the two that mean something here -- upstream's contribution-proposal and pi.dev package-report forms have no bots behind them on a fork. Neither file is packed into npm, so installs are unaffected. On a merge, keep ours: upstream's edits to its README are documentation that lives at pi.dev anyway. | `README.md`, `.github/ISSUE_TEMPLATE/` |
 
@@ -53,20 +53,19 @@ Tag first; a tag push is what publishes. Build from the upstream release **tag**
 ahead of it: the published manifest pins its sibling packages to the released version, so building
 past the tag ships code that calls exports the pinned siblings do not have.
 
-**Read upstream's own CI on the tag before building.** It costs one page load and predicts the failure
-that actually stops a release here: a tag whose tests name models its published catalog does not carry
-cannot type-check for them, and building it from the same pin cannot do better than upstream did. Two
-red test jobs on the tag is the signal to hold, not to work around.
+Review upstream CI failures on their merits. For each new upstream version, verify the matching
+`pi-ai` release and commit its npm integrity value with the merge. Never refresh it automatically in CI.
 
 ```
 git fetch --tags upstream
-git worktree add -b release/v1.6.0 ../worktrees/release-v1.6.0 v1.6.0
-cd ../worktrees/release-v1.6.0
-git merge --no-ff release/v1.5.2                      # port with history, do not re-diff
+git worktree add -b release/v1.10.0 ../worktrees/release-v1.10.0 release/v1.9.0
+cd ../worktrees/release-v1.10.0
+git merge --no-ff --no-commit v1.10.0
 npm ci --ignore-scripts
+npm view @earendil-works/pi-ai@1.10.0 dist.integrity > patch/pi-ai.integrity
 node scripts/publish-patched.mjs --hydrate          # model data by digest, not by live scrape
 npm run build:offline && npm run check   # check needs the hydrated data
-git tag v1.7.0-max.17 && git push origin v1.7.0-max.17
+# Stage the pin, commit the merge, test and review before tagging.
 ```
 
 Hydrate before committing the merge, not just before building. Upstream's pre-commit hook runs
@@ -120,14 +119,11 @@ gh api repos/maxmo74/pi/actions/workflows --jq '.workflows[]
 HOME=$(mktemp -d) npm test --workspace @earendil-works/pi-coding-agent
 ```
 
-The pinned catalog can also lag the tag it is pinned to. v1.10.0 added `gpt-6.3-astra` to its catalog
-sources, but the published catalog revision in `nix/model-catalog.json` predates it, so a pinned build
-type-checks three `packages/ai` tests against a model the data does not carry. That is the mirror image of
-`1.5.0-max.5`, where a live scrape produced a catalog *behind* the tag's tests. The wrong answer is
-`generate-models`, which re-scrapes the providers and is what caused the first incident; the right answer
-is to wait for upstream's catalog publish to catch up, then `npm run update:model-catalog-pin`, which
-prints `Kept <revision>` while the revision is unchanged and moves it when it is not. Holding the release
-costs little: the fix is upstream's to make, and `npm run check` going red is the gate doing its job.
+v1.10.0's Nix pin lacked `gpt-6.3-astra` despite the tag's tests requiring it. A live provider scrape
+also gave incomplete data during `1.5.0-max.5`. Instead, `--hydrate` verifies the official npm tarball's
+SHA-512 before extracting only provider data with `tar`. Upstream's importer regenerates the types.
+Compare the resulting provider JSON files with the tarball; the generated `.manifest.json` can differ.
+If the release is missing or the digest fails, stop rather than falling back to a live scrape.
 
 Isolate with `HOME`, not `PI_CODING_AGENT_DIR`. Since v1.7.0 the resume command pi prints on exit gains
 `--agent-dir <dir>` whenever the agent directory is not the default, so any non-default agent directory
