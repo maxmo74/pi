@@ -41,9 +41,9 @@ upstream's documentation — this README deliberately does not duplicate it.
 
 - **Do not run pi.dev's installer** on a machine that should keep this build. It installs official Pi
   over it.
-- **A version here is not an upstream version.** They read `<upstream>-max.<revision>`: `1.10.0-max.22` is
-  upstream 1.10.0 with fork revision 22. Starting with this release, only new fork features or fixes
-  increase the revision. An upstream-only update keeps the same suffix.
+- **A version here is not an upstream version.** They read `<upstream>-max.<revision>`: `1.11.0-max.22` is
+  upstream 1.11.0 with fork revision 22. Only new fork features or fixes increase the revision, so an
+  upstream-only update keeps the same suffix and the upstream part is what tells the versions apart.
 
 ## How builds are published
 
