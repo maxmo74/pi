@@ -230,9 +230,14 @@ jobs:
 
       # Only this file. The other ownership tests fork a TypeScript fixture and so depend on the Node
       # build in the image supporting type stripping, which the UBI module stream does not promise.
+      # The isolated config, not the default one: v1.11.0 split the suite into shared and isolated
+      # projects and moved this file into the isolated group, so the default config excludes it and
+      # answers "No test files found" -- which fails the job rather than passing quietly, but only
+      # because vitest exits 1. Re-check the config whenever upstream touches its test layout.
+      # HOME, not PI_CODING_AGENT_DIR: see the testing note in FORK.md.
       - name: Run the Linux-only ownership tests
         working-directory: packages/coding-agent
         run: |
           set -euo pipefail
-          export PI_CODING_AGENT_DIR=$(mktemp -d)
-          ../../node_modules/.bin/vitest --run test/session-delete.test.ts
+          export HOME=$(mktemp -d)
+          ../../node_modules/.bin/vitest --run --config vitest.isolated.config.ts test/session-delete.test.ts

@@ -130,3 +130,10 @@ Isolate with `HOME`, not `PI_CODING_AGENT_DIR`. Since v1.7.0 the resume command 
 makes upstream's own regression test `5080-signal-shutdown-extension-cleanup` fail on a checkout that
 matches upstream exactly. A temporary `HOME` isolates more anyway: the agent directory, the settings, and
 the session store.
+
+`publish.yml` names one test file for the RHEL-family job, so an upstream change to vitest's project
+layout can make that path resolve to nothing. v1.11.0 split the coding-agent suite into shared and
+isolated projects and moved `test/session-delete.test.ts` into the isolated one; the default config
+then excludes it and the job dies on "No test files found". It published `1.11.0-max.22` with its
+Linux ownership check not run. The job now passes `--config vitest.isolated.config.ts`. If a release
+fails that step without a test failure, look at which project owns the file before suspecting the code.
