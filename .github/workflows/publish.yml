@@ -32,6 +32,11 @@ jobs:
     # changes the glibc, procps and npm a published artifact was built and tested on. The build step
     # prints the release so a provenance question has a log line to answer it.
     runs-on: ubuntu-24.04
+    # A tag push alone cannot publish. The run pauses here until a reviewer approves it on GitHub, so
+    # a stolen credential cannot ship a build into everyone's `pi update` without also clicking that
+    # approval. This only protects anything while the named environment keeps a required reviewer:
+    # GitHub silently creates a missing environment with none, which would make the gate decorative.
+    environment: macstudio-publish
     # Two publishes at once would race on the pointer branch.
     concurrency:
       group: publish-patched
