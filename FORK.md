@@ -68,6 +68,13 @@ npm run build:offline && npm run check   # check needs the hydrated data
 # Stage the pin, commit the merge, test and review before tagging.
 ```
 
+Publishing is gated by the `macstudio-publish` environment, so a pushed tag pauses for approval on the
+Actions run and someone has to click **Review deployments -> Approve** before npm sees anything. Two
+things follow. Self-approval is allowed on purpose -- with a single account, a required different
+reviewer would deadlock every release. And the environment name is load-bearing: renaming it, or
+removing its reviewer, makes the gate silently decorative, because GitHub creates a missing environment
+with no reviewers rather than failing the run.
+
 Write release commands with placeholders rather than pasting a previous release's numbers: a literal version
 in this file goes stale silently, and one already did.
 
