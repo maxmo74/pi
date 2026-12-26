@@ -58,15 +58,23 @@ Review upstream CI failures on their merits. For each new upstream version, veri
 
 ```
 git fetch --tags upstream
-git worktree add -b release/v1.10.0 ../worktrees/release-v1.10.0 release/v1.9.0
-cd ../worktrees/release-v1.10.0
-git merge --no-ff --no-commit v1.10.0
+git worktree add -b release/<new> ../worktrees/release-<new> release/<prev>
+cd ../worktrees/release-<new>
+git merge --no-ff --no-commit v<new>
 npm ci --ignore-scripts
-npm view @earendil-works/pi-ai@1.10.0 dist.integrity > patch/pi-ai.integrity
+npm view @earendil-works/pi-ai@<new> dist.integrity > patch/pi-ai.integrity
 node scripts/publish-patched.mjs --hydrate          # model data by digest, not by live scrape
 npm run build:offline && npm run check   # check needs the hydrated data
 # Stage the pin, commit the merge, test and review before tagging.
 ```
+
+Write release commands with placeholders rather than pasting a previous release's numbers: a literal version
+in this file goes stale silently, and one already did.
+
+Release lines are disposable; tags are the record — which is why version numbers are never edited with a
+blanket `sed`, either. When a line is superseded, push `archive/release-vX.Y.Z` at its tip, verify the peeled
+commit matches, then delete the branch. Move a worktree with `git worktree move`; a plain `mv` orphans its
+metadata, and a later `git worktree prune` deletes that metadata outright.
 
 Hydrate before committing the merge, not just before building. Upstream's pre-commit hook runs
 `npm run check`, so a merge commit made against an unhydrated checkout is refused -- and `--hydrate`
