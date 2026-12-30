@@ -13,6 +13,7 @@ import { KeybindingsManager } from "../../../core/keybindings.ts";
 import { deleteSessionFile } from "../../../core/session-delete.ts";
 import type { SessionInfo, SessionListProgress } from "../../../core/session-manager.ts";
 import { moveSessionHere } from "../../../core/session-move.ts";
+import { openSessionHolders } from "../../../core/session-ownership.ts";
 import { canonicalizePath, getPathComparisonKey, shortenHomePath } from "../../../utils/paths.ts";
 import { theme } from "../theme/theme.ts";
 import { DynamicBorder } from "./dynamic-border.ts";
@@ -516,6 +517,10 @@ class SessionList implements Component, Focusable {
 		);
 		const endIndex = Math.min(startIndex + this.maxVisible, this.filteredSessions.length);
 
+		// One scan for the whole list, not one per row: the records describe running processes, so the
+		// cost tracks how many Pis are open, which is unrelated to how many sessions are listed.
+		const openElsewhere = openSessionHolders();
+
 		// Render visible sessions (one line each with tree structure)
 		for (let i = startIndex; i < endIndex; i++) {
 			const node = this.filteredSessions[i]!;
@@ -546,10 +551,16 @@ class SessionList implements Component, Focusable {
 			// Cursor
 			const cursor = isSelected ? theme.fg("accent", "› ") : "  ";
 
+			// A Pi in another shell holds this file. Marking the row says so before you choose it, which is
+			// the same fact the refusal states after you do, and the pid travels with the marker because
+			// "open in another Pi" identifies nothing when three of them are still running.
+			const holder = openElsewhere(session.path);
+			const heldMarker = holder === undefined ? "" : theme.fg("warning", `🔒${holder} `);
+
 			// Calculate available width for message
 			const prefixWidth = visibleWidth(prefix);
 			const rightWidth = visibleWidth(rightPart) + 2; // +2 for spacing
-			const availableForMsg = width - 2 - prefixWidth - rightWidth; // -2 for cursor
+			const availableForMsg = width - 2 - prefixWidth - rightWidth - visibleWidth(heldMarker); // -2 for cursor
 
 			const truncatedMsg = truncateToWidth(normalizedMessage, Math.max(10, availableForMsg), "…");
 
@@ -568,7 +579,7 @@ class SessionList implements Component, Focusable {
 			}
 
 			// Build line
-			const leftPart = cursor + theme.fg("dim", prefix) + styledMsg;
+			const leftPart = cursor + theme.fg("dim", prefix) + heldMarker + styledMsg;
 			const leftWidth = visibleWidth(leftPart);
 			const spacing = Math.max(1, width - leftWidth - visibleWidth(rightPart));
 			const styledRight = theme.fg(isConfirmingDelete ? "error" : "dim", rightPart);

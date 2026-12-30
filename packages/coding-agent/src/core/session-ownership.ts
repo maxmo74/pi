@@ -247,6 +247,39 @@ interface LiveOwner {
 }
 
 /**
+ * Which other live Pi holds each session, for the resume picker to mark a row before you choose it.
+ *
+ * The scan happens once, here, and the returned function only consults the map it built, so a picker
+ * drawing three hundred rows still costs one directory listing. Keys are canonical and the query is
+ * canonicalised the same way, which is what keeps a marked row and the refusal at open time in
+ * agreement: both read these records through this function's own canonicalisation, so a row that
+ * looks held is a row that will be refused.
+ *
+ * PI_ALLOW_SHARED_SESSION is deliberately not honoured. The marker answers "is another Pi writing
+ * this right now", which stays true when sharing is allowed; what stands down under that variable is
+ * the refusal, and it still says so when you proceed.
+ *
+ * An unreadable records directory means "nobody holds anything" rather than an exception: this is a
+ * display aid, and the directory need not exist at all when the ownership gate has never run in this
+ * account. Enforcement keeps failing loudly on its own read, so nothing here can hide a real holder
+ * from the check that protects the file.
+ */
+export function openSessionHolders(): (path: string) => number | undefined {
+	const holders = new Map<string, number>();
+	try {
+		for (const owner of collectLiveOwners()) {
+			if (owner.pid === process.pid) continue;
+			for (const session of owner.sessions) {
+				if (typeof session === "string") holders.set(session, owner.pid);
+			}
+		}
+	} catch {
+		return () => undefined;
+	}
+	return (path: string) => holders.get(canonicalSessionPath(path));
+}
+
+/**
  * Owners that a record claims are running, after records proven stale are dropped. Removal is
  * idempotent and its failure is ignored, so this is safe with and without the ownership gate.
  * Records are written only by Pi in a directory only this user can read.

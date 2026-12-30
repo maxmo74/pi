@@ -91,7 +91,7 @@ const source = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8")
 const upstreamVersion = source.version;
 
 // Bump only for a new fork feature or fix, never for an upstream-only port.
-const revision = 23;
+const revision = 24;
 if (options.revision !== undefined && options.revision !== String(revision)) {
 	throw new Error(`Requested max.${options.revision} does not match fork revision max.${revision}.`);
 }
