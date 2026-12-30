@@ -36,7 +36,8 @@ jobs:
     # a stolen credential cannot ship a build into everyone's `pi update` without also clicking that
     # approval. This only protects anything while the named environment keeps a required reviewer:
     # GitHub silently creates a missing environment with none, which would make the gate decorative.
-    environment: macstudio-publish
+    # Renaming it means renaming it here and as PUBLISH_ENV below; the assert step catches a mismatch.
+    environment: npm-publish-approval
     # Two publishes at once would race on the pointer branch.
     concurrency:
       group: publish-patched
@@ -45,8 +46,37 @@ jobs:
       # Write rather than read: the pointer push below reuses the credential actions/checkout stores.
       contents: write
       id-token: write # OIDC token for npm trusted publishing
+      # Read so the step below can ask the gate whether it is still armed.
+      environments: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Assert the publish gate is armed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PUBLISH_ENV: npm-publish-approval
+        run: |
+          set -euo pipefail
+          # The job reached this step, so either a reviewer approved it or nothing asked for a reviewer; the run
+          # cannot tell those apart from the inside. Check the gate itself, and fail the publish when it is gone.
+          #
+          # The environment existing is the load-bearing half and is readable with a plain environments:read, so a
+          # missing or renamed environment -- GitHub creates a missing one with no reviewers rather than failing --
+          # is a hard stop. The reviewer list is not readable with every token, so an unreadable one is a warning
+          # rather than a blocked release: this step must never be the reason a release cannot ship.
+          if ! gh api "repos/$GITHUB_REPOSITORY/environments/$PUBLISH_ENV" --jq '.name' >/dev/null 2>&1; then
+            echo "::error::Environment '$PUBLISH_ENV' does not exist: the publish gate is decorative. Refusing to publish."
+            exit 1
+          fi
+          if reviewers=$(gh api "repos/$GITHUB_REPOSITORY/environments/$PUBLISH_ENV/reviewers" --jq '.total_count' 2>/dev/null); then
+            if (( reviewers < 1 )); then
+              echo "::error::Environment '$PUBLISH_ENV' has no required reviewers: the publish gate is decorative. Refusing to publish."
+              exit 1
+            fi
+            echo "Publish gate armed: environment present with $reviewers required reviewer(s)."
+          else
+            echo "::warning::'$PUBLISH_ENV' is present but its reviewers could not be read with this token; the gate was not verified."
+          fi
 
       - name: Resolve the version
         id: version
