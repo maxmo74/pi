@@ -46,8 +46,9 @@ jobs:
       # Write rather than read: the pointer push below reuses the credential actions/checkout stores.
       contents: write
       id-token: write # OIDC token for npm trusted publishing
-      # Read so the step below can ask the gate whether it is still armed.
-      environments: read
+      # Read so the step below can ask the gate whether it is still armed. Environments sit under the
+      # Actions permission; there is no `environments` key and using one fails the whole workflow parse.
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -60,7 +61,7 @@ jobs:
           # The job reached this step, so either a reviewer approved it or nothing asked for a reviewer; the run
           # cannot tell those apart from the inside. Check the gate itself, and fail the publish when it is gone.
           #
-          # The environment existing is the load-bearing half and is readable with a plain environments:read, so a
+          # The environment existing is the load-bearing half and is readable with a plain actions:read, so a
           # missing or renamed environment -- GitHub creates a missing one with no reviewers rather than failing --
           # is a hard stop. The reviewer list is not readable with every token, so an unreadable one is a warning
           # rather than a blocked release: this step must never be the reason a release cannot ship.
