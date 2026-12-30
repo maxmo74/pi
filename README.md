@@ -5,12 +5,39 @@ An unofficial personal fork of [Pi](https://pi.dev), published to npm as
 official release and is not affiliated with or endorsed by Pi's maintainers. The official package is
 [`@earendil-works/pi-coding-agent`](https://www.npmjs.com/package/@earendil-works/pi-coding-agent).
 
+## Install
+
 ```sh
 npm install -g @maxmo74/pi-coding-agent    # Node 22.19 or newer
 ```
 
+On Linux, point npm at a directory you own first, and never install with `sudo`:
+
+```sh
+npm config set prefix ~/.local    # then make sure ~/.local/bin is on PATH
+```
+
+`sudo npm install -g` puts the build somewhere `pi update` cannot write, which breaks self-update on
+that machine for good.
+
 Update with `pi update`. Sessions, credentials and settings live in `~/.pi` either way, so moving to or
 from official Pi migrates nothing and loses nothing.
+
+### If `pi --version` still shows an official version
+
+Something earlier in `PATH` is winning:
+
+```sh
+which -a pi
+```
+
+If a `.pi/agent/bin/pi` is listed before the npm one, that machine ran pi.dev's installer at some point.
+That launcher pins an official release and shadows this build. Remove it and the releases it pins, in
+`~/.pi/agent/bin` and `~/.pi/agent/install`; `sessions` and `auth.json` in `~/.pi` are untouched, and the
+other tools in that `bin` directory are unrelated.
+
+Check the account that actually runs Pi, not just yours. On a shared or containerised host that is often
+a different user, and a launcher has to be removed for each one.
 
 ## What behaves differently
 
@@ -38,7 +65,8 @@ upstream's documentation — this README deliberately does not duplicate it.
 ## Two things that will catch you out
 
 - **Do not run pi.dev's installer** on a machine that should keep this build. It installs official Pi
-  over it.
+  over it, and afterwards leaves a launcher that keeps shadowing this build even once the fork is
+  installed (see *If `pi --version` still shows an official version* above).
 - **A version here is not an upstream version.** They read `<upstream>-max.<revision>`: the part before
   `-max.` is the upstream release and the part after is the fork revision, so `1.12.0-max.22` is upstream
   1.12.0 with fork revision 22. Only new fork features or fixes increase the revision, so an upstream-only
