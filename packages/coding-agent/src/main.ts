@@ -48,6 +48,7 @@ import { formatNoModelsAvailableMessage } from "./core/auth-guidance.ts";
 import { AuthStorage, ReadOnlyAuthStorage } from "./core/auth-storage.ts";
 import { exportFromFile } from "./core/export-html/index.ts";
 import type { InlineExtension } from "./core/extensions/types.ts";
+import { refusedLoginFor } from "./core/fork-provider-policy.ts";
 import { applyHttpProxySettings, configureHttpDispatcher } from "./core/http-dispatcher.ts";
 import { resolveCliModel, resolveModelScopeWithDiagnostics, type ScopedModel } from "./core/model-resolver.ts";
 import { ModelRuntime } from "./core/model-runtime.ts";
@@ -139,11 +140,22 @@ async function runAuthLoginCommand(args: string[]): Promise<number> {
 
 	const controller = new AbortController();
 	const interrupt = () => controller.abort();
+	const terminal = createProcessLoginTerminal(interrupt);
+	// A refused provider stays registered, so the CLI refuses the sign-in here rather than falling through to
+	// runAuthLogin, which would otherwise start it.
+	const refused = refusedLoginFor(
+		modelRuntime.getProviders(),
+		args.find((arg) => !arg.startsWith("-")),
+	);
+	if (refused !== undefined) {
+		terminal.error(refused);
+		return 1;
+	}
 	process.on("SIGINT", interrupt);
 	try {
 		return await runAuthLogin(args, {
 			modelRuntime,
-			terminal: createProcessLoginTerminal(interrupt),
+			terminal,
 			agentDir,
 			cwd,
 			getDeviceId: () => settingsManager.getOrCreateDeviceId(),

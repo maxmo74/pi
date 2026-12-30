@@ -19,6 +19,7 @@ This is the whole fork. Everything is under `packages/coding-agent/` except the 
 | Deleting or moving a session keeps the picker where it was: the row on screen is corrected or removed instead of the list being re-read. A reload arrives in pages and the cursor gets clamped to the page in hand, so working near the bottom of a long list dropped it into the middle. Upstream fixed the same bug in v1.6.0 by re-finding the selection by path across partial reloads, which also covers their new rename. This is not a second fix for it: their re-find is what lands the cursor correctly here, and what remains is the in-place rewrite of the moved row's path and folder, which only a move can need because the move changes the key their re-find searches for, plus a delete that filters the cached list instead of re-reading a session store that reaches hundreds of megabytes. Checked against their mechanism in v1.7.0 and left alone. | `components/session-selector.ts` |
 | A session whose file is already stored in the starting directory, but whose header names another one, is relabelled in place. Moving it used to refuse with "storage paths are identical", which was true and useless: the header was the only thing wrong. | `src/core/session-move.ts` |
 | The resume picker's header names the directory it is offering sessions from, tail-fitted so a long path stays readable in a narrow window. Before it, working out which folder the list was showing meant choosing a session and looking. | `components/session-selector.ts` |
+| The Google AI Ultra sign-in is refused, with the reason and what to do instead, so a `@maxmo74` build never authenticates through pi's Google OAuth client. The provider stays registered, so a model already selected keeps resolving and startup is unchanged; only the sign-in is refused. | `src/core/fork-provider-policy.ts` (new), `src/main.ts`, `src/modes/interactive/interactive-mode.ts` |
 | Release tooling: build, rename, publish, and hydrate from the matching official `@earendil-works/pi-ai` npm release, verified against `patch/pi-ai.integrity`. Build-time only. | `scripts/publish-patched.mjs`, `.github/workflows/publish.yml`, `patch/` |
 | This file, and the notice prepended to the published README. | `FORK.md`, `patch/README.fork.md` |
 | The fork's own front door. The README replaces upstream's, so someone landing on the fork is not handed upstream's install instructions and package name as if they were ours, and the issue templates are cut back to the two that mean something here -- upstream's contribution-proposal and pi.dev package-report forms have no bots behind them on a fork. Neither file is packed into npm, so installs are unaffected. On a merge, keep ours: upstream's edits to its README are documentation that lives at pi.dev anyway. | `README.md`, `.github/ISSUE_TEMPLATE/` |
@@ -39,13 +40,18 @@ contributors shut with no reply, so it was never reviewed. If it is revisited: l
 setting first, and know that `packages/tui/test/truncated-text.test.ts` is an upstream test whose
 whole purpose is asserting the padding, so going deeper means owning that file.
 
-Upstream asks forks one thing, and a build of this fork ships it either way: the Google AI Ultra sign-in
-uses a Google OAuth client Google approved for pi alone (`PI_GOOGLE_AI_ULTRA_CLIENT` in
-`core/client-identity.ts`), and a fork is expected to register its own. This fork carries upstream's
-constant untouched and does not use that sign-in, so `/login google-ai-ultra` from a `@maxmo74` build
-authenticates through pi's client. Doing it properly needs a Google Cloud project of its own, so this is
-a documented gap rather than a patch: anyone who actually needs that sign-in should register a client
-instead of routing through this one.
+Upstream asks forks one thing: the Google AI Ultra sign-in uses a Google OAuth client Google approved for pi
+alone (`PI_GOOGLE_AI_ULTRA_CLIENT` in `core/client-identity.ts`), and a fork is expected to register its own.
+Registering one needs a Google Cloud project, so this fork refuses the sign-in instead of spending pi's client
+on pi's quota and pi's standing with Google. `core/fork-provider-policy.ts` names the providers this fork will
+not authenticate to and why, and both `/login` and `pi auth login` refuse them with that text. The provider
+stays registered, so a model already selected keeps resolving and nothing about startup changes. Upstream's
+constant is carried untouched and is now unreachable from a `@maxmo74` build.
+
+The guard sits on the login paths only, so upstream keeps ownership of the provider list and of the login flow
+and a merge reconciles neither; a further refused provider is one entry in `fork-provider-policy.ts`. Logout is
+deliberately not refused, because refusing it would strand a credential stored by an older build of this fork,
+whose refresh still uses pi's client -- `/logout google-ai-ultra` clears it.
 
 ## Cutting a release
 
@@ -73,7 +79,10 @@ Actions run and someone has to click **Review deployments -> Approve** before np
 things follow. Self-approval is allowed on purpose -- with a single account, a required different
 reviewer would deadlock every release. And the environment name is load-bearing: renaming it, or
 removing its reviewer, makes the gate silently decorative, because GitHub creates a missing environment
-with no reviewers rather than failing the run.
+with no reviewers rather than failing the run. The publish job's first step now checks this rather than
+trusting a gate that cannot report its own state from inside the run: a missing `macstudio-publish` fails the
+publish outright, and a present environment whose reviewers the token cannot read warns without blocking, so
+the check is never the reason a release cannot ship.
 
 Write release commands with placeholders rather than pasting a previous release's numbers: a literal version
 in this file goes stale silently, and one already did.
